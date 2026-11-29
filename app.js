@@ -308,7 +308,7 @@ const A={
     msg.textContent='Getting the recipe…';
     const {data,error}=await sb.functions.invoke('import-recipe',{body:{url}});
     if(draft!==target||!dlg.open||mode!=='edit')return false;
-    if(error||data?.error){msg.textContent=(data?.error||'Import failed. Is the latest import-recipe function deployed?')+' You can paste the details below.';return false}
+    if(error||data?.error){msg.textContent=(data?.error||await importError(error))+' You can paste the details below.';return false}
     if((draft.ingredients.length||draft.method?.length)&&!confirm('Replace the current recipe details with the imported ones?')){msg.textContent='';return false}
     const missing=applyImport(data);redraw();
     $('#impmsg').textContent=missing.length?`Imported, but the page didn't supply: ${missing.join(', ')}. Add anything you need below, then Save.`:'Recipe imported. Check the amounts and "Recipe serves", then Save.';return false},
@@ -324,6 +324,12 @@ const A={
   export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,1)],{type:'application/json'}));a.download='table-plan-backup.json';a.click();return false},
   async signout(){await sb.auth.signOut();location.reload()}
 };
+// Show what Supabase or the function actually said, with the status code.
+async function importError(error){
+  const res=error?.context;let why='';
+  try{const body=await res.clone().json();why=body.error||body.message||body.msg||''}catch(e){}
+  return `Import failed${res?.status?` (${res.status})`:''}: ${why||error?.message||'unknown error'}.`;
+}
 // Only replaces what the page actually supplied. Returns the names of anything missing.
 function applyImport(data){
   const missing=[];
